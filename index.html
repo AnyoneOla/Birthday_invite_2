@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>You're Invited!</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bamboo-light: #fdf0d5;
+            --bamboo-dark: #c19a6b;
+            --jungle-green: #2a9d8f;
+            --jungle-dark: #264653;
+        }
+
+        .font-display { font-family: 'Luckiest Guy', cursive; }
+        .font-script { font-family: 'Kalam', cursive; }
+
+        body {
+            background-color: #000;
+            overflow: hidden;
+            cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 256 256"><path fill="%23a7c957" d="M228.4 60.1a16.1 16.1 0 0 0-19.8-4.7l-4.8 2.3a144.2 144.2 0 0 0-32.9-20.1a16 16 0 0 0-21.6 15.1a146.5 146.5 0 0 0 21.3 49.9c-19 3.5-38.3 1.6-56.9-5.1a15.9 15.9 0 0 0-19.1 8.2a15.3 15.3 0 0 0 3.2 17.5a111.9 111.9 0 0 1 31.5 35.8C98.4 125 72.8 96.3 48.1 77.2a16 16 0 1 0-19.4 25.4c31.1 23.9 66.8 57.5 73.5 102.3a16 16 0 0 0 15.3 13.1h.7a16.1 16.1 0 0 0 15.3-13.8a123.6 123.6 0 0 0-11-53.2a160.9 160.9 0 0 1 50.1 18.3a16 16 0 0 0 19.8-13.1c-3.1-23-4-46.4 2.8-68.9a16 16 0 0 0-6.9-17.5a15.8 15.8 0 0 0-17.8 1.4a118.4 118.4 0 0 1-17.4 11.2a16 16 0 0 0-10.3 21.1a15.9 15.9 0 0 0 20.2 11.3a129.4 129.4 0 0 0 33.3-12.2a15.9 15.9 0 0 0 11.1-19.2a15.9 15.9 0 0 0-19.2-11.1a152.1 152.1 0 0 1-61.9 14.8c-1.3 0-2.6 0-3.9-.1a16 16 0 0 0-14.7 17.5a15.9 15.9 0 0 0 17.4 14.7c1.3 0 2.6 0 3.9-.1a120.1 120.1 0 0 0 54.2-18.7a16.1 16.1 0 0 0 12.1-20.1a16 16 0 0 0-20.1-12.1a89.2 89.2 0 0 1-38-6.1c25 34.2 19.4 79.5-13.8 101.9a16 16 0 0 0 9.8 29.8c42.5-11.9 61.2-66.2 30.5-111.2A114.2 114.2 0 0 1 200 133a16.1 16.1 0 0 0 19.3-9.5c9.2-22.1 8-47.8 2.2-71a16.2 16.2 0 0 0-8.2-11.2a15.3 15.3 0 0 0-4.9-1.2Z"/></svg>') 16 16, auto;
+        }
+
+        #background-canvas {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 0;
+        }
+
+        /* --- Keyframe Animations --- */
+        @keyframes fadeIn { to { opacity: 1; } }
+        @keyframes fadeInUp { to { opacity: 1; transform: translateY(0); } }
+        @keyframes pulse {
+          0%, 100% { transform: scale(1); box-shadow: 0 0 20px 5px rgba(255, 255, 255, 0.4); }
+          50% { transform: scale(1.1); box-shadow: 0 0 35px 15px rgba(255, 255, 255, 0.6); }
+        }
+
+        /* --- Main Content Scene --- */
+        #scene {
+            position: absolute; inset: 0;
+            display: flex; justify-content: center; align-items: center;
+            opacity: 0;
+            animation: fadeIn 1.5s ease forwards;
+            z-index: 1;
+        }
+        
+        main {
+            max-height: 100vh; overflow-y: auto; padding: 2rem;
+            -ms-overflow-style: none; scrollbar-width: none;
+        }
+        main::-webkit-scrollbar { display: none; }
+
+        /* --- Video Player Styling --- */
+        .video-wrapper {
+            opacity: 0; transform: translateY(30px);
+            animation: fadeInUp 1s ease 0.5s forwards;
+            position: relative;
+        }
+        .video-container {
+            border: 12px solid;
+            border-image: linear-gradient(45deg, #8a5a44, #c19a6b) 1;
+            box-shadow: 0 0 40px rgba(10, 5, 0, 0.8);
+            background: #000;
+            position: relative;
+        }
+
+        #play-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: opacity 0.5s ease;
+            z-index: 20;
+        }
+        #play-overlay.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+        #play-button {
+            width: 90px;
+            height: 90px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(5px);
+            border-radius: 50%;
+            border: 3px solid white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            animation: pulse 2.5s ease-in-out infinite;
+            box-shadow: 0 0 20px 5px rgba(255, 255, 255, 0.3);
+        }
+         #play-button svg {
+            width: 40px;
+            height: 40px;
+            fill: white;
+            transform: translateX(3px);
+            filter: drop-shadow(0 0 5px rgba(0,0,0,0.5));
+        }
+
+        /* --- Parchment Scroll for Details --- */
+        .details-scroll {
+            opacity: 0; transform: translateY(30px);
+            animation: fadeInUp 1s ease 1s forwards;
+            background: linear-gradient(to bottom, #fdf0d5, #f3e5c4);
+            color: #5d4037;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.7);
+            padding: 2rem;
+            margin-top: 2rem;
+            border: 2px solid #d4b996;
+        }
+
+        #unmute-banner {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 50px;
+            z-index: 100;
+            cursor: pointer;
+            border: 1px solid white;
+            animation: pulse 2.5s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="background-canvas"></canvas>
+    
+    <div id="scene">
+        <main class="relative z-10 w-full max-w-3xl text-center space-y-4">
+            
+            <div class="video-wrapper">
+                <h2 class="font-script text-2xl md:text-3xl text-gray-200 mb-4 drop-shadow-md">A special message from our friend, the monkey!</h2>
+                <div id="player-container" class="video-container aspect-video rounded-lg overflow-hidden mx-auto">
+                     <div id="player"></div>
+                     <div id="play-overlay">
+                         <div id="play-button">
+                             <svg viewBox="0 0 24 24"><path d="M8,5.14V19.14L19,12.14L8,5.14Z" /></svg>
+                         </div>
+                     </div>
+                </div>
+            </div>
+
+            <div class="details-scroll">
+                <h1 class="font-display text-4xl sm:text-5xl md:text-6xl text-jungle-dark">You're Invited!</h1>
+                <p class="font-script text-xl sm:text-2xl md:text-3xl mt-2 text-jungle-dark">To Leo's Birthday Adventure!</p>
+                <div class="mt-8 grid grid-cols-1 md:grid-cols-3 gap-6 font-script text-lg sm:text-xl">
+                    <div>
+                        <h3 class="font-display text-2xl sm:text-3xl text-jungle-green">Date</h3>
+                        <p>Thursday, Sept 11th</p>
+                    </div>
+                     <div>
+                        <h3 class="font-display text-2xl sm:text-3xl text-jungle-green">Time</h3>
+                        <p>7:00 PM Onwards</p>
+                    </div>
+                     <div>
+                        <h3 class="font-display text-2xl sm:text-3xl text-jungle-green">Venue</h3>
+                        <p>The Jungle Lodge</p>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <audio id="jungle-sound" src="https://cdn.pixabay.com/download/audio/2022/10/12/audio_623724a8ce.mp3" preload="auto" loop></audio>
+    
+    <script>
+        const jungleSound = document.getElementById('jungle-sound');
+        const playOverlay = document.getElementById('play-overlay');
+
+
+        // --- Animated Canvas Background ---
+        const canvas = document.getElementById('background-canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        let particlesArray = [];
+        let balloonsArray = [];
+        // Optimize for mobile: reduce particle count on smaller screens
+        const isMobile = window.innerWidth < 768;
+        const numberOfParticles = isMobile ? 25 : 50;
+        const numberOfBalloons = isMobile ? 5 : 10;
+        const balloonColors = ['rgba(255, 99, 71, 0.7)', 'rgba(30, 144, 255, 0.7)', 'rgba(50, 205, 50, 0.7)', 'rgba(255, 215, 0, 0.7)'];
+
+        class Particle {
+            constructor(isConfetti = false) {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.isConfetti = isConfetti;
+                if (isConfetti) {
+                    this.size = Math.random() * 5 + 3;
+                    this.speedX = Math.random() * 2 - 1;
+                    this.speedY = Math.random() * 2 + 1;
+                    this.color = balloonColors[Math.floor(Math.random() * balloonColors.length)];
+                } else { // Firefly
+                    this.size = Math.random() * 3 + 1;
+                    this.speedX = Math.random() * 1 - 0.5;
+                    this.speedY = Math.random() * 1 - 0.5;
+                    this.color = `rgba(255, 255, 200, ${Math.random() * 0.5 + 0.2})`;
+                }
+            }
+            update() {
+                if (this.isConfetti) {
+                    if (this.y > canvas.height) {
+                        this.y = -this.size;
+                        this.x = Math.random() * canvas.width;
+                    }
+                } else {
+                    if (this.x > canvas.width || this.x < 0) this.speedX *= -1;
+                    if (this.y > canvas.height || this.y < 0) this.speedY *= -1;
+                }
+                this.x += this.speedX;
+                this.y += this.speedY;
+            }
+            draw() {
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                if (this.isConfetti) {
+                    ctx.rect(this.x, this.y, this.size, this.size * 1.5);
+                } else {
+                    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                }
+                ctx.fill();
+            }
+        }
+
+        class Balloon {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = canvas.height + Math.random() * 100;
+                this.size = Math.random() * 30 + 20;
+                this.speedY = Math.random() * 0.5 + 0.5;
+                this.color = balloonColors[Math.floor(Math.random() * balloonColors.length)];
+            }
+            update() {
+                this.y -= this.speedY;
+                if (this.y < -this.size * 2) {
+                    this.y = canvas.height + this.size;
+                    this.x = Math.random() * canvas.width;
+                }
+            }
+            draw() {
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.ellipse(this.x, this.y, this.size, this.size * 1.2, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function initAnimations() {
+            for (let i = 0; i < numberOfParticles; i++) {
+                particlesArray.push(new Particle()); // Fireflies
+                particlesArray.push(new Particle(true)); // Confetti
+            }
+            for (let i = 0; i < numberOfBalloons; i++) {
+                balloonsArray.push(new Balloon());
+            }
+        }
+
+        function handleAnimations() {
+            for (let i = 0; i < particlesArray.length; i++) {
+                particlesArray[i].update();
+                particlesArray[i].draw();
+            }
+            for (let i = 0; i < balloonsArray.length; i++) {
+                balloonsArray[i].update();
+                balloonsArray[i].draw();
+            }
+        }
+        
+        function animateCanvas() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawLeaves();
+            handleAnimations();
+            requestAnimationFrame(animateCanvas);
+        }
+        
+        function drawLeaves() {
+            const leaves = [
+                { x: canvas.width * 0.1, y: canvas.height * 0.2, scale: 0.8, rotation: 20 },
+                { x: canvas.width * 0.85, y: canvas.height * 0.7, scale: 1.2, rotation: -30 },
+                { x: canvas.width * 0.2, y: canvas.height * 0.8, scale: 0.6, rotation: 10 },
+            ];
+            ctx.fillStyle = 'rgba(42, 157, 143, 0.1)';
+            leaves.forEach(leaf => {
+                ctx.save();
+                ctx.translate(leaf.x, leaf.y);
+                ctx.rotate(leaf.rotation * Math.PI / 180);
+                ctx.scale(leaf.scale, leaf.scale);
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.bezierCurveTo(20, -100, 150, -150, 200, 0);
+                ctx.bezierCurveTo(150, 150, 20, 100, 0, 0);
+                ctx.fill();
+                ctx.restore();
+            });
+        }
+
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            particlesArray = [];
+            balloonsArray = [];
+            initAnimations();
+        });
+
+        initAnimations();
+        animateCanvas();
+
+
+        // --- YouTube Player ---
+        window.onload = () => {
+             loadYouTubeAPI();
+        };
+
+        var player;
+        const videoId = 'eRHP8zTxBwQ';
+
+        function loadYouTubeAPI() {
+            if (typeof YT === 'undefined' || typeof YT.Player === 'undefined') {
+                const tag = document.createElement('script');
+                tag.src = "https://www.youtube.com/iframe_api";
+                const firstScriptTag = document.getElementsByTagName('script')[0];
+                firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
+                window.onYouTubeIframeAPIReady = () => createPlayer(0);
+            } else {
+                createPlayer(0);
+            }
+        }
+        
+        function startPlayback() {
+            player.playVideo();
+            player.unMute();
+            playOverlay.classList.add('hidden');
+            
+            jungleSound.volume = 0.5;
+            const junglePromise = jungleSound.play();
+            if (junglePromise !== undefined) {
+                junglePromise.catch(error => console.error("Jungle sound playback failed:", error));
+            }
+        }
+        
+        playOverlay.addEventListener('click', startPlayback, { once: true });
+
+
+        function createPlayer(controls) {
+            player = new YT.Player('player', {
+                height: '100%', width: '100%', videoId: videoId,
+                playerVars: {
+                    'autoplay': 0, 'controls': controls, 'rel': 0, 'showinfo': 0,
+                    'modestbranding': 1, 'loop': 0, 'fs': 0, 'cc_load_policy': 0,
+                    'iv_load_policy': 3, 'autohide': 0, 'mute': 0 
+                },
+                events: {
+                    'onReady': e => { 
+                        // Player is ready, but we wait for user interaction to play.
+                        player.mute(); // Mute initially just in case of any rogue autoplay.
+                    },
+                    'onStateChange': e => { 
+                        if (e.data === YT.PlayerState.ENDED) { 
+                            player.destroy(); 
+                            createPlayer(1); // Recreate with controls
+                        }
+                     }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
+
